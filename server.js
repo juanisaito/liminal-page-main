@@ -51,6 +51,7 @@ const CONTACT_PHONE = '11 2636-06722';
 const TRANSFER_ALIAS = 'saitoneprod';
 const BASE_PRICE_ARS = 85000;
 const PROMO_DISCOUNT_PERCENT = 40;
+const DEPOSIT_PERCENT = 10;
 const STUDIO_SLOTS_CATALOG = [
   '12:00', '12:30', '13:00', '13:30', '14:00', '14:30',
   '15:00', '15:30', '16:00', '16:30', '17:00', '17:30', '18:00'
@@ -58,12 +59,12 @@ const STUDIO_SLOTS_CATALOG = [
 const DIRECTION_SLOTS_CATALOG = [
   ...STUDIO_SLOTS_CATALOG, '18:30', '19:00'
 ];
-const SLOTS_CATALOG = STUDIO_SLOTS_CATALOG;
 
 const DEFAULT_SAITO_CONFIG = {
   allPromo: true,
   basePriceArs: BASE_PRICE_ARS,
   discountPercent: PROMO_DISCOUNT_PERCENT,
+  depositPercent: DEPOSIT_PERCENT,
   promoLabel: 'promo activa',
   alias: TRANSFER_ALIAS,
   dayMode: 'all',
@@ -208,14 +209,31 @@ function computeBookingPrice(type, dateIso, slot) {
   const cfg = loadSaitoConfig();
   const basePrice = Number(cfg.basePriceArs) || BASE_PRICE_ARS;
   const discount = Number(cfg.discountPercent) || PROMO_DISCOUNT_PERCENT;
+  const depositPct = Number(cfg.depositPercent) || DEPOSIT_PERCENT;
   const alias = cfg.alias || TRANSFER_ALIAS;
 
-  if (type !== 'studio') return { amount: 0, isPromo: false, alias };
+  if (type !== 'studio') return { amount: 0, totalAmount: 0, isPromo: false, alias };
   const isPromo = getPromoSlotsForDate(type, dateIso).includes(slot);
-  const amount = isPromo
+  const totalAmount = isPromo
     ? Math.round(basePrice * (1 - discount / 100))
     : basePrice;
-  return { amount, isPromo, alias };
+  const amount = Math.round(totalAmount * (depositPct / 100));
+  return { amount, totalAmount, isPromo, alias };
+}
+
+function formatHumanDate(dateIso) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(dateIso || '')) return dateIso || '';
+  const d = new Date(`${dateIso}T12:00:00-03:00`);
+  return new Intl.DateTimeFormat('es-AR', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long'
+  }).format(d).toLowerCase();
+}
+
+function formatHumanHour(slot) {
+  if (!slot) return '';
+  return slot.endsWith(':00') ? `${slot.slice(0, 2)}hs` : `${slot}hs`;
 }
 
 function buildEventRange(dateIso, slot, durationHours) {
@@ -236,12 +254,16 @@ async function createCalendarEventForBooking(booking) {
     ? `Sesión de estudio · ${booking.name}`
     : `1ª Reunión Dir. Artística · ${booking.name}`;
 
+  const totalLine = booking.totalAmount
+    ? ` · Total sesión: $${Number(booking.totalAmount).toLocaleString('es-AR')} ARS`
+    : '';
+
   const descriptionLines = [
     `Cliente: ${booking.name}`,
     `Email: ${booking.email}`,
     booking.notes ? `Notas: ${booking.notes}` : null,
     booking.type === 'studio'
-      ? `Monto abonado: $${Number(booking.amount).toLocaleString('es-AR')} ARS (Alias: ${alias})`
+      ? `Seña abonada (10%): $${Number(booking.amount).toLocaleString('es-AR')} ARS${totalLine} (Alias: ${alias})`
       : '1ª reunión gratuita de análisis de perfil',
     `Dirección: ${STUDIO_ADDRESS}`,
     `Consultas: ${CONTACT_PHONE}`
@@ -527,6 +549,7 @@ app.post('/api/admin/saito-config', (req, res) => {
     allPromo: typeof req.body.allPromo === 'boolean' ? req.body.allPromo : current.allPromo,
     basePriceArs: Number.isFinite(basePriceArs) && basePriceArs > 0 ? basePriceArs : current.basePriceArs,
     discountPercent: Number.isFinite(discountPercent) && discountPercent >= 0 && discountPercent <= 90 ? discountPercent : current.discountPercent,
+    depositPercent: current.depositPercent || DEPOSIT_PERCENT,
     promoLabel: sanitizeString(req.body.promoLabel, 80) || current.promoLabel,
     alias: sanitizeString(req.body.alias, 60) || current.alias,
     dayMode: ['all', 'weekdays', 'weekends', 'custom'].includes(req.body.dayMode) ? req.body.dayMode : current.dayMode,
@@ -659,6 +682,11 @@ app.post('/api/lead-abandon', (req, res) => {
       followUpSent: false
     });
     saveJsonArray(LEADS_FILE, leads);
+  } else {
+    if (req.body.date) existing.date = sanitizeString(req.body.date, 10);
+    if (req.body.slot) existing.slot = sanitizeString(req.body.slot, 10);
+    if (req.body.name) existing.name = sanitizeString(req.body.name, 100);
+    saveJsonArray(LEADS_FILE, leads);
   }
   return res.json({ ok: true });
 });
@@ -677,7 +705,7 @@ app.post('/api/book', async (req, res) => {
 
   recordPromoEmail({ email, name, type: `booking-${type}`, date, slot });
 
-  const { amount, isPromo } = computeBookingPrice(type, date, slot);
+  const { amount, totalAmount, isPromo } = computeBookingPrice(type, date, slot);
   const bookingId = crypto.randomUUID();
 
   const booking = {
@@ -689,6 +717,7 @@ app.post('/api/book', async (req, res) => {
     date,
     slot,
     amount,
+    totalAmount,
     isPromo,
     status: type === 'direction' ? 'confirmed' : 'pending_transfer',
     receiptFile: null,
@@ -712,7 +741,7 @@ app.post('/api/book', async (req, res) => {
   bookings.unshift(booking);
   saveJsonArray(BOOKINGS_FILE, bookings);
 
-  return res.json({ ok: true, bookingId, status: booking.status, amount, isPromo });
+  return res.json({ ok: true, bookingId, status: booking.status, amount, totalAmount, isPromo });
 });
 
 app.post('/api/upload-receipt', uploadReceipt.single('receipt'), async (req, res) => {
@@ -723,7 +752,7 @@ app.post('/api/upload-receipt', uploadReceipt.single('receipt'), async (req, res
   if (!booking) {
     const date = sanitizeString(req.body.date, 10);
     const slot = sanitizeString(req.body.slot, 10);
-    const { amount, isPromo } = computeBookingPrice('studio', date, slot);
+    const { amount, totalAmount, isPromo } = computeBookingPrice('studio', date, slot);
     booking = {
       id: bookingId || crypto.randomUUID(),
       type: 'studio',
@@ -733,6 +762,7 @@ app.post('/api/upload-receipt', uploadReceipt.single('receipt'), async (req, res
       date,
       slot,
       amount,
+      totalAmount,
       isPromo,
       status: 'receipt_uploaded',
       receiptFile: null,
@@ -770,15 +800,16 @@ app.post('/api/upload-receipt', uploadReceipt.single('receipt'), async (req, res
           content: fs.readFileSync(req.file.path)
         });
       }
+      const humanWhen = `${formatHumanDate(booking.date)} ${formatHumanHour(booking.slot)}`;
       await resend.emails.send({
         from: RESEND_FROM,
         to: [GOOGLE_CALENDAR_ID],
-        subject: `Nuevo comprobante de sesión · ${booking.name} (${booking.date} ${booking.slot})`,
+        subject: `Nueva seña de sesión · ${booking.name} (${humanWhen})`,
         html: `
-          <p><strong>${escapeHtml(booking.name)}</strong> subió un comprobante de transferencia.</p>
+          <p><strong>${escapeHtml(booking.name)}</strong> subió el comprobante de la seña (10%).</p>
           <ul>
-            <li><strong>Día y hora:</strong> ${escapeHtml(booking.date)} · ${escapeHtml(booking.slot)} hs</li>
-            <li><strong>Monto:</strong> $${Number(booking.amount).toLocaleString('es-AR')} ARS ${booking.isPromo ? '(promo)' : ''}</li>
+            <li><strong>Día y hora:</strong> ${escapeHtml(humanWhen)}</li>
+            <li><strong>Seña abonada (10%):</strong> $${Number(booking.amount).toLocaleString('es-AR')} ARS${booking.totalAmount ? ` (total sesión: $${Number(booking.totalAmount).toLocaleString('es-AR')})` : ''}</li>
             <li><strong>Email:</strong> ${escapeHtml(booking.email)}</li>
           </ul>
           <p>Entrá a <a href="${PUBLIC_URL}/saito-admin">${PUBLIC_URL}/saito-admin</a> para aprobar el turno y disparar la invitación en Google Calendar.</p>
@@ -817,13 +848,14 @@ app.post('/api/admin/saito-bookings/:id/approve', async (req, res) => {
     saveJsonArray(BOOKINGS_FILE, bookings);
 
     if (resend && RESEND_FROM && booking.email) {
+      const humanWhen = `${formatHumanDate(booking.date)} a las ${formatHumanHour(booking.slot)}`;
       await resend.emails.send({
         from: RESEND_FROM,
         to: [booking.email],
-        subject: `Turno confirmado · ${booking.date} ${booking.slot} hs`,
+        subject: `Turno confirmado · ${humanWhen}`,
         html: `
           <p>Hola ${escapeHtml(booking.name)}, qué bueno que reservaste.</p>
-          <p>Tu sesión quedó confirmada para el <strong>${escapeHtml(booking.date)} a las ${escapeHtml(booking.slot)} hs</strong>.</p>
+          <p>Tu sesión quedó confirmada para el <strong>${escapeHtml(humanWhen)}</strong>.</p>
           <p><strong>Dirección del estudio:</strong> ${STUDIO_ADDRESS}<br/>
           <strong>Celular para consultas:</strong> ${CONTACT_PHONE}</p>
         `
@@ -837,7 +869,7 @@ app.post('/api/admin/saito-bookings/:id/approve', async (req, res) => {
   }
 });
 
-// Recuperación automática de carritos abandonados (cada 6 horas revisa leads > 48 hs sin completar)
+// Recordatorio automático si dejaron el email y no subieron la seña (revisa cada 1 hora; envía a las 2 hs de inactividad)
 setInterval(async () => {
   if (!resend || !RESEND_FROM) return;
   const leads = loadJsonArray(LEADS_FILE);
@@ -847,16 +879,19 @@ setInterval(async () => {
   for (const lead of leads) {
     if (lead.completed || lead.followUpSent) continue;
     const elapsedHours = (now - Date.parse(lead.capturedAt)) / (1000 * 60 * 60);
-    if (elapsedHours >= 48) {
+    if (elapsedHours >= 2) {
       try {
+        const whenFragment = lead.date
+          ? ` para el <strong>${escapeHtml(formatHumanDate(lead.date))}${lead.slot ? ` a las ${escapeHtml(formatHumanHour(lead.slot))}` : ''}</strong>`
+          : '';
         await resend.emails.send({
           from: RESEND_FROM,
           to: [lead.email],
-          subject: '¿Seguimos con tu sesión en estudio?',
+          subject: 'Te faltó subir la seña para reservar tu sesión',
           html: `
             <p>Hola ${escapeHtml(lead.name || '')},</p>
-            <p>Vi que estuviste mirando horarios para venir a trabajar al estudio y quedó pendiente la reserva.</p>
-            <p>Si querés coordinar o aprovechar alguno de los horarios con promo disponibles en agenda, podés volver a entrar directo acá:</p>
+            <p>Vimos que estuviste mirando horarios${whenFragment} en el estudio pero quedó pendiente subir el comprobante de la <strong>seña del 10%</strong> para bloquear el turno.</p>
+            <p>Si querés asegurarte el lugar (o aprovechar la promo activa), podés retomar directo acá:</p>
             <p><a href="${PUBLIC_URL}/saitoneprod">${PUBLIC_URL}/saitoneprod</a></p>
             <p>Cualquier consulta escribime al ${CONTACT_PHONE}.</p>
           `
@@ -865,13 +900,13 @@ setInterval(async () => {
         lead.followUpSentAt = new Date().toISOString();
         changed = true;
       } catch (err) {
-        console.error('Error enviando follow-up lead:', err.message);
+        console.error('Error enviando follow-up de seña:', err.message);
       }
     }
   }
 
   if (changed) saveJsonArray(LEADS_FILE, leads);
-}, 6 * 60 * 60 * 1000);
+}, 60 * 60 * 1000);
 
 // ============================================================================
 // RUTAS EXISTENTES DE LIMINAL RECORDS & THIS IS TOBBA

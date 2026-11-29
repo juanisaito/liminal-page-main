@@ -56,12 +56,12 @@
       inset: 0;
       pointer-events: none;
       z-index: 0;
-      opacity: 0.24;
+      opacity: 0.22;
       background-image:
-        radial-gradient(circle at 18% 22%, rgba(17, 17, 17, 0.08) 0 1px, transparent 1.2px),
-        radial-gradient(circle at 76% 38%, rgba(110, 109, 104, 0.09) 0 1px, transparent 1.4px),
-        radial-gradient(circle at 48% 82%, rgba(17, 17, 17, 0.06) 0 0.9px, transparent 1.2px);
-      background-size: 150px 150px, 210px 210px, 120px 120px;
+        radial-gradient(circle at 22% 28%, rgba(17, 17, 17, 0.08) 0 1px, transparent 1.2px),
+        radial-gradient(circle at 74% 44%, rgba(110, 109, 104, 0.09) 0 1px, transparent 1.4px),
+        radial-gradient(circle at 46% 79%, rgba(17, 17, 17, 0.06) 0 0.9px, transparent 1.2px);
+      background-size: 160px 160px, 220px 220px, 130px 130px;
     }
 
     .bg-doodles {
@@ -74,35 +74,26 @@
       overflow: hidden;
     }
 
-    @keyframes floatSlowA {
+    @keyframes driftA {
       0%, 100% { transform: translate3d(0, 0, 0) rotate(0deg); }
-      50% { transform: translate3d(6px, -8px, 0) rotate(2.5deg); }
+      50% { transform: translate3d(5px, -7px, 0) rotate(1.8deg); }
     }
 
-    @keyframes floatSlowB {
+    @keyframes driftB {
       0%, 100% { transform: translate3d(0, 0, 0) rotate(0deg); }
-      50% { transform: translate3d(-7px, 6px, 0) rotate(-2deg); }
-    }
-
-    @keyframes pulseGrain {
-      0%, 100% { opacity: 0.28; }
-      50% { opacity: 0.45; }
+      50% { transform: translate3d(-6px, 5px, 0) rotate(-1.6deg); }
     }
 
     .doodle-a {
       transform-origin: center;
       transform-box: fill-box;
-      animation: floatSlowA 14s ease-in-out infinite;
+      animation: driftA 16s ease-in-out infinite;
     }
 
     .doodle-b {
       transform-origin: center;
       transform-box: fill-box;
-      animation: floatSlowB 17s ease-in-out infinite;
-    }
-
-    .doodle-grain {
-      animation: pulseGrain 9s ease-in-out infinite;
+      animation: driftB 19s ease-in-out infinite;
     }
 
     .wrap {
@@ -478,8 +469,8 @@
       border: 1px solid var(--ink);
       font-family: var(--font);
       font-size: 14px;
-      min-height: 40px;
-      padding: 8px 16px;
+      min-height: 38px;
+      padding: 7px 15px;
       cursor: pointer;
       touch-action: manipulation;
       text-decoration: none;
@@ -511,6 +502,11 @@
       border-color: var(--rule);
     }
 
+    .action-btn.ghost:hover {
+      border-color: var(--ink);
+      color: var(--ink);
+    }
+
     .status-msg {
       font-size: 13px;
       color: var(--charcoal);
@@ -519,8 +515,8 @@
 
     .transfer-box {
       display: none;
-      margin-top: 14px;
-      padding-top: 12px;
+      margin-top: 16px;
+      padding-top: 14px;
       border-top: 1px solid var(--rule);
       font-size: 14px;
       color: var(--charcoal);
@@ -530,13 +526,19 @@
       display: block;
     }
 
+    .deposit-note {
+      font-size: 12.5px;
+      color: var(--stone);
+      margin-top: 2px;
+    }
+
     .alias-line {
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 10px;
-      padding: 6px 0;
-      margin: 6px 0 10px;
+      padding: 7px 0;
+      margin: 8px 0 12px;
       border-bottom: 1px solid var(--rule);
     }
 
@@ -553,12 +555,41 @@
       cursor: pointer;
     }
 
-    .file-input {
+    .file-input-hidden {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .dropzone-label {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
       width: 100%;
-      font-family: var(--font);
-      font-size: 14px;
-      color: var(--charcoal);
-      margin: 6px 0 10px;
+      padding: 10px 12px;
+      margin: 0 0 12px;
+      border: 1px dashed var(--rule);
+      background: rgba(247, 246, 243, 0.65);
+      color: var(--stone);
+      font-size: 13.5px;
+      cursor: pointer;
+      transition: border-color 0.18s ease, color 0.18s ease, background-color 0.18s ease;
+    }
+
+    .dropzone-label:hover {
+      border-color: var(--ink);
+      color: var(--ink);
+      background: rgba(255, 255, 255, 0.9);
+    }
+
+    .dropzone-label.has-file {
+      border-style: solid;
+      border-color: var(--ink);
+      color: var(--ink);
+      background: #FFFFFF;
     }
 
     .confirm-box {
@@ -578,7 +609,7 @@
       display: flex;
       flex-wrap: wrap;
       gap: 8px;
-      margin-top: 10px;
+      margin-top: 0;
     }
 
     .paid-banner {
@@ -691,35 +722,19 @@
 </head>
 <body>
   <svg class="bg-doodles" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-    <!-- Circulito trazado a mano arriba izquierda -->
-    <g class="doodle-a" fill="none" stroke="#141414" stroke-opacity="0.16" stroke-width="1.2" stroke-linecap="round">
-      <path d="M138,154 C166,146 196,164 198,194 C200,224 176,247 146,246 C117,245 96,220 99,191 C102,165 123,151 151,152" />
-      <path d="M126,160 C130,157 136,155 142,154" stroke-opacity="0.1" />
+    <!-- Trazo circular suelto (arriba izquierda, desplazado hacia el centro) -->
+    <g class="doodle-a" fill="none" stroke="#141414" stroke-opacity="0.08" stroke-width="1.15" stroke-linecap="round">
+      <path d="M276,204 C304,196 334,214 336,244 C338,274 314,297 284,296 C255,295 234,270 237,241 C240,215 261,201 289,202" />
     </g>
 
-    <!-- Rayado suave arriba derecha -->
-    <g class="doodle-b" fill="none" stroke="#141414" stroke-opacity="0.14" stroke-width="1.15" stroke-linecap="round">
-      <path d="M1215,132 L1248,118 M1221,142 L1259,125 M1228,151 L1264,136 M1237,159 L1260,149" />
+    <!-- Rayado mínimo suelto (arriba derecha, no pegado al borde) -->
+    <g class="doodle-b" fill="none" stroke="#141414" stroke-opacity="0.075" stroke-width="1.1" stroke-linecap="round">
+      <path d="M1078,168 L1106,156 M1084,177 L1116,163 M1091,185 L1121,172" />
     </g>
 
-    <!-- Onda mínima abajo izquierda -->
-    <g class="doodle-b" fill="none" stroke="#141414" stroke-opacity="0.15" stroke-width="1.2" stroke-linecap="round">
-      <path d="M112,732 Q128,714 144,732 T176,732 T208,732" />
-    </g>
-
-    <!-- Espiral/garabato chico abajo derecha -->
-    <g class="doodle-a" fill="none" stroke="#141414" stroke-opacity="0.15" stroke-width="1.15" stroke-linecap="round">
-      <path d="M1288,726 C1298,716 1316,720 1318,734 C1320,749 1304,760 1290,756 C1274,751 1268,731 1277,717 C1287,701 1311,699 1325,711" />
-    </g>
-
-    <!-- Puntos y crucecitas tipo ruido sutil -->
-    <g class="doodle-grain" stroke="#141414" stroke-opacity="0.18" stroke-width="1" stroke-linecap="round">
-      <path d="M312,118 L312,126 M308,122 L316,122" />
-      <path d="M1085,776 L1085,784 M1081,780 L1089,780" />
-      <circle cx="242" cy="468" r="1.3" fill="#141414" stroke="none" />
-      <circle cx="1194" cy="432" r="1.4" fill="#141414" stroke="none" />
-      <circle cx="718" cy="96" r="1.1" fill="#141414" stroke="none" />
-      <circle cx="688" cy="812" r="1.2" fill="#141414" stroke="none" />
+    <!-- Onda mínima dispersa (abajo derecha) -->
+    <g class="doodle-a" fill="none" stroke="#141414" stroke-opacity="0.08" stroke-width="1.15" stroke-linecap="round">
+      <path d="M1012,684 Q1028,668 1044,684 T1076,684 T1108,684" />
     </g>
   </svg>
 
@@ -727,13 +742,13 @@
     <section id="paid-banner" class="paid-banner" aria-live="polite">
       <div style="font-size:16px;font-weight:600;margin-bottom:6px;color:var(--ink);">qué bueno que reservaste</div>
       <div style="margin-bottom:8px;color:var(--stone);">
-        confirmaste tu turno y te dejamos los datos para que puedas asistir, cualquier cosa comunicate:
+        confirmaste tu seña y te dejamos los datos para que puedas asistir, cualquier cosa comunicate:
       </div>
       <div id="paid-details-body">
         <div><strong>dirección:</strong> Av. Medrano 46, 1A</div>
         <div><strong>celular para consultas:</strong> 11 2636-06722</div>
       </div>
-      <div class="confirm-actions">
+      <div class="confirm-actions" style="margin-top:10px;">
         <a id="paid-wa-link" class="action-btn cobalt" href="https://wa.me/5491126306722" target="_blank" rel="noopener noreferrer">whatsapp 11 2636-06722</a>
       </div>
     </section>
@@ -789,6 +804,7 @@
 
           <div id="transfer-studio" class="transfer-box">
             <div id="transfer-summary"></div>
+            <div id="deposit-breakdown" class="deposit-note"></div>
             <div class="alias-line">
               <div>
                 <span style="color:var(--stone);font-size:12px;">alias: </span>
@@ -798,8 +814,11 @@
             </div>
 
             <form id="receipt-form" novalidate>
-              <label for="receipt-file" style="display:block;font-size:13px;">subí el comprobante de transferencia:</label>
-              <input class="file-input" id="receipt-file" name="receipt" type="file" accept="image/*,application/pdf" required />
+              <input class="file-input-hidden" id="receipt-file" name="receipt" type="file" accept="image/*,application/pdf" required />
+              <label for="receipt-file" id="receipt-dropzone" class="dropzone-label">
+                <span id="receipt-label-text">+ adjuntar comprobante de la seña</span>
+                <span style="font-size:12px;">img / pdf</span>
+              </label>
               <div class="confirm-actions">
                 <button type="submit" class="action-btn cobalt" id="upload-receipt-btn">enviar comprobante</button>
                 <a id="transfer-wa-link" class="action-btn ghost" href="#" target="_blank" rel="noopener noreferrer">enviar por whatsapp</a>
@@ -856,11 +875,11 @@
     <section id="panel-faq" class="faq-panel" aria-hidden="true">
       <div class="faq-item">
         <div class="faq-q">¿cómo se confirma el turno de estudio?</div>
-        <div class="faq-a">Elegís día, horario y tus datos, transferís al alias <strong>saitoneprod</strong> y subís el comprobante. Te queda reservado el turno y te damos la dirección (Av. Medrano 46, 1A) y el contacto (11 2636-06722).</div>
+        <div class="faq-a">Elegís día, horario y tus datos, transferís la <strong>seña del 10%</strong> al alias <strong>saitoneprod</strong> y subís el comprobante. Te queda reservado el turno y te damos la dirección (Av. Medrano 46, 1A) y el contacto (11 2636-06722).</div>
       </div>
       <div class="faq-item">
-        <div class="faq-q">¿qué pasa si pongo mi email pero no termino?</div>
-        <div class="faq-a">Si dejás tu email, queda guardado para avisarte novedades o promos disponibles.</div>
+        <div class="faq-q">¿qué pasa si pongo mi email pero no subo la seña?</div>
+        <div class="faq-a">Si dejás tu email y no llegás a subir el comprobante, te mandamos un recordatorio para que no pierdas el horario.</div>
       </div>
       <div class="faq-item">
         <div class="faq-q">¿cómo funciona la 1ª reunión de dirección artística?</div>
@@ -891,6 +910,7 @@
       alias: "saitoneprod",
       basePriceArs: 85000,
       discountPercent: 40,
+      depositPercent: 10,
       allPromo: true,
       dayMode: "all",
       promoDates: [],
@@ -936,13 +956,33 @@
       return formatter.format(d).replace(".", "").toLowerCase();
     }
 
+    function formatNaturalDayLabel(dateIso) {
+      if (!dateIso) return "";
+      const d = new Date(`${dateIso}T12:00:00-03:00`);
+      return new Intl.DateTimeFormat("es-AR", {
+        weekday: "long",
+        day: "numeric",
+        month: "long"
+      }).format(d).toLowerCase();
+    }
+
+    function formatNaturalSlot(slot) {
+      if (!slot) return "";
+      return slot.endsWith(":00") ? `${slot.slice(0, 2)}hs` : `${slot}hs`;
+    }
+
     function formatArs(amount) {
       return `$${Number(amount).toLocaleString("es-AR")}`;
     }
 
-    function computePrice(isPromo) {
+    function computeSessionPrice(isPromo) {
       if (!isPromo) return CONFIG.basePriceArs;
       return Math.round(CONFIG.basePriceArs * (1 - CONFIG.discountPercent / 100));
+    }
+
+    function computeDepositPrice(isPromo) {
+      const total = computeSessionPrice(isPromo);
+      return Math.round(total * (CONFIG.depositPercent / 100));
     }
 
     function isLocalDateInPromo(dateIso) {
@@ -976,13 +1016,16 @@
       const activePromo = Boolean(slotIsPromo || (CONFIG.allPromo && dateIsPromo));
 
       if (activePromo) {
-        const discounted = computePrice(true);
+        const discounted = computeSessionPrice(true);
+        const deposit = computeDepositPrice(true);
         priceLine.innerHTML = `<strong>${formatArs(discounted)}</strong> <span style="text-decoration:line-through;color:var(--stone);">${formatArs(CONFIG.basePriceArs)}</span> · <span class="nowrap">2 hs</span> presenciales`;
-        promoNote.textContent = `${CONFIG.promoLabel}: ${CONFIG.discountPercent}% off (${formatArs(discounted)})`;
+        promoNote.textContent = `${CONFIG.promoLabel}: ${CONFIG.discountPercent}% off · seña 10% (${formatArs(deposit)})`;
         promoNote.classList.add("visible");
       } else {
+        const deposit = computeDepositPrice(false);
         priceLine.innerHTML = `<strong>${formatArs(CONFIG.basePriceArs)}</strong> · <span class="nowrap">2 hs</span> presenciales`;
-        promoNote.classList.remove("visible");
+        promoNote.textContent = `seña para reservar: ${formatArs(deposit)} (10%)`;
+        promoNote.classList.add("visible");
       }
     }
 
@@ -993,6 +1036,7 @@
         const cfg = await res.json();
         if (typeof cfg.basePriceArs === "number" && cfg.basePriceArs > 0) CONFIG.basePriceArs = cfg.basePriceArs;
         if (typeof cfg.discountPercent === "number" && cfg.discountPercent >= 0) CONFIG.discountPercent = cfg.discountPercent;
+        if (typeof cfg.depositPercent === "number" && cfg.depositPercent > 0) CONFIG.depositPercent = cfg.depositPercent;
         if (typeof cfg.allPromo === "boolean") CONFIG.allPromo = cfg.allPromo;
         if (typeof cfg.dayMode === "string") CONFIG.dayMode = cfg.dayMode;
         if (Array.isArray(cfg.promoDates)) CONFIG.promoDates = cfg.promoDates;
@@ -1015,8 +1059,12 @@
       const detailsBody = document.getElementById("paid-details-body");
       const waLink = document.getElementById("paid-wa-link");
 
-      const whenLine = info && info.date && info.slot
-        ? `<div><strong>turno:</strong> ${info.date} · ${info.slot} hs${info.name ? ` (${info.name})` : ""}</div>`
+      const humanWhen = info && info.date
+        ? `${formatNaturalDayLabel(info.date)}${info.slot ? ` ${formatNaturalSlot(info.slot)}` : ""}`
+        : "";
+
+      const whenLine = humanWhen
+        ? `<div><strong>turno:</strong> ${humanWhen}${info.name ? ` (${info.name})` : ""}</div>`
         : "";
 
       detailsBody.innerHTML = `
@@ -1025,8 +1073,8 @@
         <div><strong>celular para consultas:</strong> ${CONFIG.contactPhoneDisplay}</div>
       `;
 
-      const waMsg = info && info.date
-        ? `Hola! Ya subí el comprobante para el ${info.date} a las ${info.slot} hs.`
+      const waMsg = humanWhen
+        ? `Hola! Ya subí el comprobante de la seña para el ${humanWhen}.`
         : "Hola! Reservé turno en el estudio, te escribo por cualquier consulta.";
 
       waLink.href = `https://wa.me/${CONFIG.whatsappNumber}?text=${encodeURIComponent(waMsg)}`;
@@ -1341,7 +1389,6 @@
         hidePanelImmediate(faqPanel);
       }
 
-      // Si clickea en la misma opción ya abierta, la cierra
       if (state.activeChoice === choice) {
         state.activeChoice = null;
         document.querySelectorAll(".choice-btn").forEach((btn) => {
@@ -1371,7 +1418,6 @@
       const otherPanel = document.getElementById(`panel-${otherKey}`);
       const targetPanel = document.getElementById(`panel-${choice}`);
 
-      // Cerrar el otro al instante evita que ambos ocupen altura y salte la página
       hidePanelImmediate(otherPanel);
       if (wasOpen) {
         targetPanel.classList.remove("visible");
@@ -1380,18 +1426,16 @@
     }
 
     function buildWhatsAppUrl(payload) {
-      const priceText = payload.isPromo
-        ? `${formatArs(payload.amount)} (-${CONFIG.discountPercent}%)`
-        : formatArs(payload.amount);
+      const humanWhen = `${formatNaturalDayLabel(payload.date)} ${formatNaturalSlot(payload.slot)}`;
+      const depositText = formatArs(payload.amount);
+      const totalText = formatArs(payload.totalAmount);
 
       const lines = [
         payload.type === "studio"
-          ? `Hola! Reservé sesión de estudio (${priceText} · 2 hs) y te mando el comprobante.`
-          : "Hola! Agendé la 1ª reunión gratuita de dir. artística.",
+          ? `Hola! Reservé sesión de estudio para el ${humanWhen} y te mando el comprobante de la seña (${depositText} · total ${totalText}).`
+          : `Hola! Agendé la 1ª reunión gratuita de dir. artística para el ${humanWhen}.`,
         `Nombre: ${payload.name}`,
-        `Email: ${payload.email}`,
-        `Día: ${payload.date}`,
-        `Horario: ${payload.slot}`
+        `Email: ${payload.email}`
       ];
       if (payload.notes) lines.push(`Info: ${payload.notes}`);
       return `https://wa.me/${CONFIG.whatsappNumber}?text=${encodeURIComponent(lines.join("\n"))}`;
@@ -1438,7 +1482,8 @@
       const date = state.selectedDate[choice];
       const slot = state.selectedSlot[choice];
       const isPromo = Boolean(state.selectedSlotPromo[choice] || (choice === "studio" && CONFIG.allPromo && isLocalDateInPromo(date)));
-      const amount = choice === "studio" ? computePrice(isPromo) : 0;
+      const totalAmount = choice === "studio" ? computeSessionPrice(isPromo) : 0;
+      const amount = choice === "studio" ? computeDepositPrice(isPromo) : 0;
       const statusEl = document.getElementById(`status-${choice}`);
       const confirmEl = document.getElementById(`confirm-${choice}`);
 
@@ -1453,9 +1498,20 @@
 
       savePromoEmail(choice, { notifyLead: choice === "studio" });
       statusEl.textContent = "guardando...";
-      const payload = { type: choice, name, email, notes, date, slot, isPromo, amount };
+      const payload = { type: choice, name, email, notes, date, slot, isPromo, amount, totalAmount };
       state.currentPayload = payload;
       const waUrl = buildWhatsAppUrl(payload);
+      const humanWhen = `${formatNaturalDayLabel(date)} ${formatNaturalSlot(slot)}`;
+
+      const renderTransferStep = () => {
+        const transferBox = document.getElementById("transfer-studio");
+        document.getElementById("transfer-summary").innerHTML =
+          `transferí <strong>${formatArs(amount)}</strong> de seña (10%) para el <strong>${humanWhen}</strong>:`;
+        document.getElementById("deposit-breakdown").textContent =
+          `valor total de la sesión: ${formatArs(totalAmount)}${isPromo ? ` (-${CONFIG.discountPercent}% promo)` : ""} · el resto se abona en el estudio`;
+        document.getElementById("transfer-wa-link").href = waUrl;
+        transferBox.classList.add("open");
+      };
 
       fetch(`${CONFIG.apiBase}/api/book`, {
         method: "POST",
@@ -1467,16 +1523,12 @@
           statusEl.textContent = "";
           state.currentBookingId = data.bookingId || `local-${Date.now()}`;
           if (choice === "studio") {
-            const transferBox = document.getElementById("transfer-studio");
-            document.getElementById("transfer-summary").innerHTML =
-              `transferí <strong>${formatArs(amount)}</strong>${isPromo ? ` (-${CONFIG.discountPercent}% promo)` : ""} para el <strong>${date}</strong> a las <strong>${slot} hs</strong>:`;
-            document.getElementById("transfer-wa-link").href = waUrl;
-            transferBox.classList.add("open");
+            renderTransferStep();
           } else {
             confirmEl.classList.add("open");
             confirmEl.innerHTML = `
-              <div><strong>qué bueno que reservaste</strong> — reunión agendada para el <strong>${date}</strong> a las <strong>${slot} hs</strong>.</div>
-              <div class="confirm-actions">
+              <div><strong>qué bueno que reservaste</strong> — reunión agendada para el <strong>${humanWhen}</strong>.</div>
+              <div class="confirm-actions" style="margin-top:10px;">
                 <a class="action-btn crimson" href="${waUrl}" target="_blank" rel="noopener noreferrer">whatsapp (${CONFIG.contactPhoneDisplay})</a>
               </div>
             `;
@@ -1486,16 +1538,12 @@
           statusEl.textContent = "";
           state.currentBookingId = `local-${Date.now()}`;
           if (choice === "studio") {
-            const transferBox = document.getElementById("transfer-studio");
-            document.getElementById("transfer-summary").innerHTML =
-              `transferí <strong>${formatArs(amount)}</strong>${isPromo ? ` (-${CONFIG.discountPercent}% promo)` : ""} para el <strong>${date}</strong> a las <strong>${slot} hs</strong>:`;
-            document.getElementById("transfer-wa-link").href = waUrl;
-            transferBox.classList.add("open");
+            renderTransferStep();
           } else {
             confirmEl.classList.add("open");
             confirmEl.innerHTML = `
-              <div><strong>qué bueno que reservaste</strong> — 1ª reunión agendada para el <strong>${date}</strong> a las <strong>${slot} hs</strong> (${name}).</div>
-              <div class="confirm-actions">
+              <div><strong>qué bueno que reservaste</strong> — 1ª reunión agendada para el <strong>${humanWhen}</strong> (${name}).</div>
+              <div class="confirm-actions" style="margin-top:10px;">
                 <a class="action-btn crimson" href="${waUrl}" target="_blank" rel="noopener noreferrer">whatsapp (${CONFIG.contactPhoneDisplay})</a>
               </div>
             `;
@@ -1514,6 +1562,19 @@
       }
     });
 
+    document.getElementById("receipt-file").addEventListener("change", (e) => {
+      const dropzone = document.getElementById("receipt-dropzone");
+      const labelText = document.getElementById("receipt-label-text");
+      const file = e.target.files && e.target.files[0];
+      if (file) {
+        dropzone.classList.add("has-file");
+        labelText.textContent = `✓ ${file.name}`;
+      } else {
+        dropzone.classList.remove("has-file");
+        labelText.textContent = "+ adjuntar comprobante de la seña";
+      }
+    });
+
     document.getElementById("receipt-form").addEventListener("submit", async (e) => {
       e.preventDefault();
       const fileInput = document.getElementById("receipt-file");
@@ -1521,7 +1582,7 @@
       const uploadBtn = document.getElementById("upload-receipt-btn");
 
       if (!fileInput.files || !fileInput.files[0]) {
-        statusEl.textContent = "seleccioná el comprobante antes de enviar.";
+        statusEl.textContent = "adjuntá el comprobante de la seña antes de enviar.";
         return;
       }
 
