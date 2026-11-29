@@ -11,8 +11,10 @@
   <style>
     :root {
       --paper: #F7F6F3;
-      --ink: #111111;
-      --stone: #6E6D68;
+      --card-bg: #FFFFFF;
+      --ink: #141414;
+      --charcoal: #262624;
+      --stone: #575650;
       --rule: #C8C6BE;
       --cobalt: #162FD4;
       --crimson: #B51D24;
@@ -82,6 +84,7 @@
     .choices {
       display: grid;
       grid-template-columns: 1fr 1fr;
+      background: var(--card-bg);
       border-top: 1px solid var(--rule);
       border-bottom: 1px solid var(--rule);
     }
@@ -98,10 +101,10 @@
       font-family: var(--font);
       font-size: 17px;
       font-weight: 500;
-      color: var(--ink);
+      color: var(--charcoal);
       letter-spacing: -0.015em;
       text-align: center;
-      transition: background-color 0.18s ease;
+      transition: background-color 0.18s ease, color 0.18s ease;
     }
 
     .choice-btn:last-child {
@@ -109,7 +112,12 @@
     }
 
     .choice-btn:hover {
-      background: rgba(17, 17, 17, 0.025);
+      background: rgba(17, 17, 17, 0.03);
+      color: var(--ink);
+    }
+
+    .choice-btn.active {
+      color: var(--ink);
     }
 
     .choice-btn .label-inner {
@@ -132,8 +140,10 @@
       opacity: 0;
       transform: translateY(4px);
       transition: opacity 0.22s ease, transform 0.22s ease;
-      border-bottom: 1px solid var(--rule);
-      padding: 22px 0 24px;
+      background: var(--card-bg);
+      border: 1px solid var(--rule);
+      border-top: 0;
+      padding: 24px 22px 26px;
     }
 
     .panel.open {
@@ -159,7 +169,7 @@
     .meta-line {
       font-size: 15px;
       color: var(--ink);
-      font-weight: 500;
+      font-weight: 600;
       margin-bottom: 6px;
     }
 
@@ -176,18 +186,25 @@
 
     .desc {
       font-size: 14px;
-      line-height: 1.46;
+      line-height: 1.48;
       color: var(--stone);
       margin: 0;
     }
 
     .desc strong {
-      color: var(--ink);
-      font-weight: 500;
+      color: var(--charcoal);
+      font-weight: 600;
     }
 
     .nowrap {
       white-space: nowrap;
+    }
+
+    .date-toolbar {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 10px;
     }
 
     .date-strip {
@@ -195,17 +212,18 @@
       gap: 6px;
       overflow-x: auto;
       -webkit-overflow-scrolling: touch;
-      padding-bottom: 8px;
-      margin-bottom: 10px;
-      max-width: 100%;
+      padding-bottom: 4px;
+      flex: 1 1 auto;
+      min-width: 0;
       scrollbar-width: thin;
     }
 
-    .date-chip {
+    .date-chip,
+    .cal-toggle-btn {
       appearance: none;
-      background: transparent;
+      background: var(--card-bg);
       border: 1px solid var(--rule);
-      color: var(--ink);
+      color: var(--charcoal);
       font-family: var(--font);
       font-size: 13px;
       min-height: 36px;
@@ -216,14 +234,105 @@
       flex: 0 0 auto;
     }
 
-    .date-chip:hover {
+    .date-chip:hover,
+    .cal-toggle-btn:hover {
+      border-color: var(--ink);
+      color: var(--ink);
+    }
+
+    .date-chip.selected,
+    .cal-toggle-btn.active {
+      background: var(--ink);
+      color: var(--card-bg);
       border-color: var(--ink);
     }
 
-    .date-chip.selected {
-      background: var(--ink);
-      color: var(--paper);
+    .mini-cal {
+      display: none;
+      border: 1px solid var(--rule);
+      background: #FAFAF8;
+      padding: 12px;
+      margin-bottom: 12px;
+    }
+
+    .mini-cal.open {
+      display: block;
+    }
+
+    .mini-cal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 8px;
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    .mini-cal-nav {
+      appearance: none;
+      background: var(--card-bg);
+      border: 1px solid var(--rule);
+      color: var(--charcoal);
+      font-family: var(--font);
+      font-size: 13px;
+      width: 28px;
+      height: 26px;
+      cursor: pointer;
+    }
+
+    .mini-cal-nav:hover {
       border-color: var(--ink);
+      color: var(--ink);
+    }
+
+    .mini-cal-grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 4px;
+      text-align: center;
+    }
+
+    .mini-cal-dow {
+      font-size: 11px;
+      color: var(--stone);
+      padding-bottom: 4px;
+    }
+
+    .mini-cal-day {
+      appearance: none;
+      background: var(--card-bg);
+      border: 1px solid var(--rule);
+      color: var(--charcoal);
+      font-family: var(--font);
+      font-size: 13px;
+      height: 30px;
+      cursor: pointer;
+      padding: 0;
+    }
+
+    .mini-cal-day:hover:not(:disabled) {
+      border-color: var(--ink);
+      color: var(--ink);
+    }
+
+    .mini-cal-day:disabled {
+      background: transparent;
+      border-color: transparent;
+      color: #B6B4AC;
+      cursor: not-allowed;
+    }
+
+    .mini-cal-day.selected {
+      background: var(--ink);
+      border-color: var(--ink);
+      color: var(--card-bg);
+    }
+
+    .mini-cal-day.empty {
+      background: transparent;
+      border: 0;
+      cursor: default;
     }
 
     .slots-row {
@@ -231,14 +340,20 @@
       flex-wrap: wrap;
       gap: 6px;
       margin-bottom: 16px;
-      min-height: 36px;
+      min-height: 24px;
+    }
+
+    .slots-empty {
+      font-size: 13px;
+      color: var(--stone);
+      padding: 4px 0;
     }
 
     .slot-btn {
       appearance: none;
-      background: transparent;
+      background: var(--card-bg);
       border: 1px solid var(--rule);
-      color: var(--ink);
+      color: var(--charcoal);
       font-family: var(--font);
       font-size: 13px;
       min-height: 36px;
@@ -250,15 +365,9 @@
       gap: 5px;
     }
 
-    .slot-btn:hover:not(:disabled) {
+    .slot-btn:hover {
       border-color: var(--ink);
-    }
-
-    .slot-btn:disabled {
-      color: #A8A69E;
-      border-color: #DCDAD2;
-      text-decoration: line-through;
-      cursor: not-allowed;
+      color: var(--ink);
     }
 
     .slot-tag {
@@ -296,7 +405,7 @@
     }
 
     .field-row label {
-      color: var(--ink);
+      color: var(--charcoal);
       font-size: 14px;
       font-weight: 500;
     }
@@ -321,7 +430,7 @@
     .action-btn {
       appearance: none;
       background: var(--ink);
-      color: var(--paper);
+      color: var(--card-bg);
       border: 1px solid var(--ink);
       font-family: var(--font);
       font-size: 14px;
@@ -353,14 +462,14 @@
     }
 
     .action-btn.ghost {
-      background: transparent;
-      color: var(--ink);
+      background: var(--card-bg);
+      color: var(--charcoal);
       border-color: var(--rule);
     }
 
     .status-msg {
       font-size: 13px;
-      color: var(--ink);
+      color: var(--charcoal);
       margin-top: 8px;
     }
 
@@ -370,6 +479,7 @@
       padding-top: 12px;
       border-top: 1px solid var(--rule);
       font-size: 14px;
+      color: var(--charcoal);
     }
 
     .transfer-box.open {
@@ -393,7 +503,7 @@
       padding: 0;
       font-family: var(--font);
       font-size: 13px;
-      color: var(--ink);
+      color: var(--charcoal);
       text-decoration: underline;
       text-underline-offset: 2px;
       cursor: pointer;
@@ -403,7 +513,7 @@
       width: 100%;
       font-family: var(--font);
       font-size: 14px;
-      color: var(--ink);
+      color: var(--charcoal);
       margin: 6px 0 10px;
     }
 
@@ -413,6 +523,7 @@
       padding-top: 12px;
       border-top: 1px solid var(--rule);
       font-size: 14px;
+      color: var(--charcoal);
     }
 
     .confirm-box.open {
@@ -428,11 +539,12 @@
 
     .paid-banner {
       display: none;
-      border-top: 1px solid var(--ink);
-      border-bottom: 1px solid var(--ink);
-      padding: 16px 0;
+      background: var(--card-bg);
+      border: 1px solid var(--ink);
+      padding: 16px 20px;
       margin-bottom: 20px;
       font-size: 14px;
+      color: var(--charcoal);
     }
 
     .paid-banner.open {
@@ -444,8 +556,10 @@
       opacity: 0;
       transform: translateY(4px);
       transition: opacity 0.22s ease, transform 0.22s ease;
-      border-bottom: 1px solid var(--rule);
-      padding: 16px 0 18px;
+      background: var(--card-bg);
+      border: 1px solid var(--rule);
+      border-top: 0;
+      padding: 18px 22px;
     }
 
     .faq-panel.open {
@@ -467,7 +581,7 @@
 
     .faq-q {
       color: var(--ink);
-      font-weight: 500;
+      font-weight: 600;
       margin-bottom: 2px;
     }
 
@@ -482,7 +596,7 @@
       gap: 12px;
       margin-top: 22px;
       font-size: 15px;
-      color: var(--ink);
+      color: var(--charcoal);
     }
 
     .bottom-bar a,
@@ -496,16 +610,25 @@
       align-items: center;
       font-family: var(--font);
       font-size: 15px;
-      color: var(--ink);
+      color: var(--charcoal);
       text-decoration: underline;
       text-underline-offset: 3px;
       cursor: pointer;
+    }
+
+    .bottom-bar a:hover,
+    .bottom-bar button:hover {
+      color: var(--ink);
     }
 
     @media (max-width: 680px) {
       body {
         align-items: flex-start;
         justify-content: stretch;
+      }
+
+      .panel {
+        padding: 18px 16px 22px;
       }
 
       .panel-grid {
@@ -523,7 +646,7 @@
 <body>
   <main class="wrap">
     <section id="paid-banner" class="paid-banner" aria-live="polite">
-      <div style="font-size:16px;font-weight:600;margin-bottom:6px;">qué bueno que reservaste</div>
+      <div style="font-size:16px;font-weight:600;margin-bottom:6px;color:var(--ink);">qué bueno que reservaste</div>
       <div style="margin-bottom:8px;color:var(--stone);">
         confirmaste tu turno y te dejamos los datos para que puedas asistir, cualquier cosa comunicate:
       </div>
@@ -558,7 +681,11 @@
         </div>
 
         <div>
-          <div id="dates-studio" class="date-strip" role="listbox" aria-label="Días disponibles"></div>
+          <div class="date-toolbar">
+            <div id="dates-studio" class="date-strip" role="listbox" aria-label="Días próximos"></div>
+            <button type="button" class="cal-toggle-btn" id="cal-btn-studio" aria-expanded="false">elegir fecha ▾</button>
+          </div>
+          <div id="cal-pop-studio" class="mini-cal" aria-label="Calendario"></div>
           <div id="slots-studio" class="slots-row" aria-label="Horarios disponibles"></div>
 
           <form id="form-studio" class="form-fields" novalidate>
@@ -616,7 +743,11 @@
         </div>
 
         <div>
-          <div id="dates-direction" class="date-strip" role="listbox" aria-label="Días disponibles"></div>
+          <div class="date-toolbar">
+            <div id="dates-direction" class="date-strip" role="listbox" aria-label="Días próximos"></div>
+            <button type="button" class="cal-toggle-btn" id="cal-btn-direction" aria-expanded="false">elegir fecha ▾</button>
+          </div>
+          <div id="cal-pop-direction" class="mini-cal" aria-label="Calendario"></div>
           <div id="slots-direction" class="slots-row" aria-label="Horarios disponibles"></div>
 
           <form id="form-direction" class="form-fields" novalidate>
@@ -668,6 +799,12 @@
   </main>
 
   <script>
+    const STUDIO_SLOTS = [
+      "12:00", "12:30", "13:00", "13:30", "14:00", "14:30",
+      "15:00", "15:30", "16:00", "16:30", "17:00", "17:30", "18:00"
+    ];
+    const DIRECTION_SLOTS = [...STUDIO_SLOTS, "18:30", "19:00"];
+
     const CONFIG = {
       whatsappNumber: "5491126306722",
       contactPhoneDisplay: "11 2636-06722",
@@ -678,11 +815,12 @@
       allPromo: true,
       dayMode: "all",
       promoDates: [],
-      promoSlots: ["11:00", "14:00", "16:30", "19:00"],
+      promoSlots: [...STUDIO_SLOTS],
       promoLabel: "promo activa",
       apiBase: ""
     };
 
+    const nowInit = new Date();
     const state = {
       activeChoice: null,
       faqOpen: false,
@@ -690,18 +828,32 @@
       selectedSlot: { studio: null, direction: null },
       selectedSlotPromo: { studio: false, direction: false },
       availabilityByDate: { studio: {}, direction: {} },
+      renderSeq: { studio: 0, direction: 0 },
+      calOpen: { studio: false, direction: false },
+      calView: {
+        studio: { year: nowInit.getFullYear(), month: nowInit.getMonth() },
+        direction: { year: nowInit.getFullYear(), month: nowInit.getMonth() }
+      },
       currentBookingId: null,
       currentPayload: null,
       savedEmails: new Set()
     };
-
-    const DEFAULT_SLOTS = ["11:00", "14:00", "16:30", "19:00"];
 
     function toLocalIsoDate(d) {
       const y = d.getFullYear();
       const m = String(d.getMonth() + 1).padStart(2, "0");
       const day = String(d.getDate()).padStart(2, "0");
       return `${y}-${m}-${day}`;
+    }
+
+    function formatShortDayLabel(dateIso) {
+      const d = new Date(`${dateIso}T12:00:00-03:00`);
+      const formatter = new Intl.DateTimeFormat("es-AR", {
+        weekday: "short",
+        day: "2-digit",
+        month: "2-digit"
+      });
+      return formatter.format(d).replace(".", "").toLowerCase();
     }
 
     function formatArs(amount) {
@@ -729,7 +881,9 @@
 
     function isSlotPromoForDate(dateIso, time, serverPromoSlots, serverAllPromo) {
       if (typeof serverAllPromo === "boolean" && serverAllPromo) return true;
-      if (Array.isArray(serverPromoSlots)) return serverPromoSlots.includes(time);
+      if (Array.isArray(serverPromoSlots) && serverPromoSlots.length > 0) {
+        return serverPromoSlots.includes(time);
+      }
       if (!isLocalDateInPromo(dateIso)) return false;
       if (CONFIG.allPromo) return true;
       return Array.isArray(CONFIG.promoSlots) && CONFIG.promoSlots.includes(time);
@@ -800,20 +954,16 @@
       banner.scrollIntoView({ behavior: "smooth", block: "start" });
     }
 
-    function getUpcomingDays(count = 16) {
+    function getUpcomingDays(count = 7) {
       const days = [];
-      const formatter = new Intl.DateTimeFormat("es-AR", {
-        weekday: "short",
-        day: "2-digit",
-        month: "2-digit"
-      });
       const now = new Date();
       for (let i = 1; i <= count; i++) {
         const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + i);
         if (d.getDay() === 0) continue;
+        const iso = toLocalIsoDate(d);
         days.push({
-          iso: toLocalIsoDate(d),
-          label: formatter.format(d).replace(".", "").toLowerCase()
+          iso,
+          label: formatShortDayLabel(iso)
         });
       }
       return days;
@@ -823,12 +973,18 @@
       if (state.availabilityByDate[choice][dateIso]) {
         return state.availabilityByDate[choice][dateIso];
       }
+      const catalog = choice === "studio" ? STUDIO_SLOTS : DIRECTION_SLOTS;
       try {
         const res = await fetch(`${CONFIG.apiBase}/api/availability?type=${choice}&date=${dateIso}`);
         if (!res.ok) throw new Error("no backend");
         const data = await res.json();
+        const busy = Array.isArray(data.busy) ? data.busy : [];
+        const available = Array.isArray(data.available)
+          ? data.available
+          : catalog.filter((t) => !busy.includes(t));
         const normalized = {
-          busy: Array.isArray(data.busy) ? data.busy : [],
+          available,
+          busy,
           promoSlots: Array.isArray(data.promoSlots) ? data.promoSlots : null,
           allPromo: typeof data.allPromo === "boolean" ? data.allPromo : null
         };
@@ -836,6 +992,7 @@
         return normalized;
       } catch (_) {
         const fallback = {
+          available: [...catalog],
           busy: [],
           promoSlots: null,
           allPromo: null
@@ -846,20 +1003,30 @@
     }
 
     async function renderSlots(choice, dateIso) {
+      const seq = ++state.renderSeq[choice];
       const container = document.getElementById(`slots-${choice}`);
-      container.innerHTML = "";
       state.selectedSlot[choice] = null;
       state.selectedSlotPromo[choice] = false;
       if (choice === "studio") updateStudioPriceDisplay(false);
 
-      const { busy, promoSlots, allPromo } = await fetchDayAvailability(choice, dateIso);
+      const { available, promoSlots, allPromo } = await fetchDayAvailability(choice, dateIso);
+      if (seq !== state.renderSeq[choice]) return;
 
-      DEFAULT_SLOTS.forEach((time) => {
+      container.innerHTML = "";
+
+      if (!available || available.length === 0) {
+        const emptyMsg = document.createElement("div");
+        emptyMsg.className = "slots-empty";
+        emptyMsg.textContent = "sin turnos disponibles para este día — probá otra fecha.";
+        container.appendChild(emptyMsg);
+        return;
+      }
+
+      available.forEach((time) => {
         const isPromo = choice === "studio" && isSlotPromoForDate(dateIso, time, promoSlots, allPromo);
         const btn = document.createElement("button");
         btn.type = "button";
         btn.className = "slot-btn";
-        btn.disabled = busy.includes(time);
         btn.innerHTML = isPromo
           ? `<span>${time}</span><span class="slot-tag">-${CONFIG.discountPercent}%</span>`
           : `<span>${time}</span>`;
@@ -877,9 +1044,138 @@
       });
     }
 
+    async function selectDateForChoice(choice, dateIso) {
+      state.selectedDate[choice] = dateIso;
+      const strip = document.getElementById(`dates-${choice}`);
+      let foundChip = false;
+
+      strip.querySelectorAll(".date-chip").forEach((c) => {
+        const match = c.dataset.date === dateIso;
+        c.classList.toggle("selected", match);
+        if (match) foundChip = true;
+      });
+
+      if (!foundChip) {
+        const extraChip = document.createElement("button");
+        extraChip.type = "button";
+        extraChip.className = "date-chip selected";
+        extraChip.textContent = formatShortDayLabel(dateIso);
+        extraChip.dataset.date = dateIso;
+        extraChip.addEventListener("click", () => selectDateForChoice(choice, dateIso));
+        strip.prepend(extraChip);
+      }
+
+      renderMiniCalendar(choice);
+      await renderSlots(choice, dateIso);
+    }
+
+    function renderMiniCalendar(choice) {
+      const pop = document.getElementById(`cal-pop-${choice}`);
+      const { year, month } = state.calView[choice];
+      const monthNames = [
+        "enero", "febrero", "marzo", "abril", "mayo", "junio",
+        "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"
+      ];
+      const dows = ["lu", "ma", "mi", "ju", "vi", "sá", "do"];
+
+      const today = new Date();
+      const minDate = new Date(today.getFullYear(), today.getMonth(), today.getDate() + 1);
+      const firstDay = new Date(year, month, 1);
+      const daysInMonth = new Date(year, month + 1, 0).getDate();
+      const startOffset = (firstDay.getDay() + 6) % 7;
+
+      pop.innerHTML = "";
+
+      const head = document.createElement("div");
+      head.className = "mini-cal-head";
+
+      const prevBtn = document.createElement("button");
+      prevBtn.type = "button";
+      prevBtn.className = "mini-cal-nav";
+      prevBtn.textContent = "‹";
+      prevBtn.addEventListener("click", () => {
+        const m = state.calView[choice].month - 1;
+        if (m < 0) {
+          state.calView[choice].month = 11;
+          state.calView[choice].year -= 1;
+        } else {
+          state.calView[choice].month = m;
+        }
+        renderMiniCalendar(choice);
+      });
+
+      const title = document.createElement("span");
+      title.textContent = `${monthNames[month]} ${year}`;
+
+      const nextBtn = document.createElement("button");
+      nextBtn.type = "button";
+      nextBtn.className = "mini-cal-nav";
+      nextBtn.textContent = "›";
+      nextBtn.addEventListener("click", () => {
+        const m = state.calView[choice].month + 1;
+        if (m > 11) {
+          state.calView[choice].month = 0;
+          state.calView[choice].year += 1;
+        } else {
+          state.calView[choice].month = m;
+        }
+        renderMiniCalendar(choice);
+      });
+
+      head.append(prevBtn, title, nextBtn);
+      pop.appendChild(head);
+
+      const grid = document.createElement("div");
+      grid.className = "mini-cal-grid";
+
+      dows.forEach((dw) => {
+        const el = document.createElement("div");
+        el.className = "mini-cal-dow";
+        el.textContent = dw;
+        grid.appendChild(el);
+      });
+
+      for (let i = 0; i < startOffset; i++) {
+        const blank = document.createElement("div");
+        blank.className = "mini-cal-day empty";
+        grid.appendChild(blank);
+      }
+
+      for (let dayNum = 1; dayNum <= daysInMonth; dayNum++) {
+        const d = new Date(year, month, dayNum);
+        const iso = toLocalIsoDate(d);
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "mini-cal-day";
+        btn.textContent = String(dayNum);
+
+        const isSunday = d.getDay() === 0;
+        const isPast = d < minDate;
+        btn.disabled = isSunday || isPast;
+
+        if (state.selectedDate[choice] === iso) {
+          btn.classList.add("selected");
+        }
+
+        btn.addEventListener("click", async () => {
+          state.calOpen[choice] = false;
+          pop.classList.remove("open");
+          document.getElementById(`cal-btn-${choice}`).classList.remove("active");
+          document.getElementById(`cal-btn-${choice}`).setAttribute("aria-expanded", "false");
+          await selectDateForChoice(choice, iso);
+        });
+
+        grid.appendChild(btn);
+      }
+
+      pop.appendChild(grid);
+    }
+
     function initCalendar(choice) {
       const strip = document.getElementById(`dates-${choice}`);
-      const days = getUpcomingDays(16);
+      const calBtn = document.getElementById(`cal-btn-${choice}`);
+      const calPop = document.getElementById(`cal-pop-${choice}`);
+      const days = getUpcomingDays(7);
       strip.innerHTML = "";
 
       days.forEach((day, idx) => {
@@ -888,12 +1184,7 @@
         chip.className = "date-chip";
         chip.textContent = day.label;
         chip.dataset.date = day.iso;
-        chip.addEventListener("click", async () => {
-          strip.querySelectorAll(".date-chip").forEach((c) => c.classList.remove("selected"));
-          chip.classList.add("selected");
-          state.selectedDate[choice] = day.iso;
-          await renderSlots(choice, day.iso);
-        });
+        chip.addEventListener("click", () => selectDateForChoice(choice, day.iso));
         strip.appendChild(chip);
 
         if (idx === 0) {
@@ -901,6 +1192,16 @@
           state.selectedDate[choice] = day.iso;
           renderSlots(choice, day.iso);
         }
+      });
+
+      renderMiniCalendar(choice);
+
+      calBtn.addEventListener("click", () => {
+        const nextOpen = !state.calOpen[choice];
+        state.calOpen[choice] = nextOpen;
+        calPop.classList.toggle("open", nextOpen);
+        calBtn.classList.toggle("active", nextOpen);
+        calBtn.setAttribute("aria-expanded", String(nextOpen));
       });
     }
 

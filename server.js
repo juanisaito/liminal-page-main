@@ -41,8 +41,7 @@ const MAX_TICKETS_PER_EMAIL = 2;
 const EVENT_DATE = new Date('2026-11-25T00:00:00.000Z');
 
 // Configuración Google Calendar & Sesiones Saito
-// Reemplazá TU_ID_DE_LIMINAL_PRODS@group.calendar.google.com por el ID de "Integrar calendario" de Liminal - PRODS
-const LIMINAL_PRODS_CALENDAR_ID = 'saito-booking@liminal-calendar-516116.iam.gserviceaccount.com ';
+const LIMINAL_PRODS_CALENDAR_ID = 'juanisaito@gmail.com';
 const GOOGLE_CALENDAR_ID = process.env.GOOGLE_CALENDAR_ID || LIMINAL_PRODS_CALENDAR_ID;
 const GOOGLE_CLIENT_EMAIL = process.env.GOOGLE_CLIENT_EMAIL || '';
 const GOOGLE_PRIVATE_KEY = (process.env.GOOGLE_PRIVATE_KEY || '').replace(/\\n/g, '\n');
@@ -52,7 +51,14 @@ const CONTACT_PHONE = '11 2636-06722';
 const TRANSFER_ALIAS = 'saitoneprod';
 const BASE_PRICE_ARS = 85000;
 const PROMO_DISCOUNT_PERCENT = 40;
-const SLOTS_CATALOG = ['11:00', '14:00', '16:30', '19:00'];
+const STUDIO_SLOTS_CATALOG = [
+  '12:00', '12:30', '13:00', '13:30', '14:00', '14:30',
+  '15:00', '15:30', '16:00', '16:30', '17:00', '17:30', '18:00'
+];
+const DIRECTION_SLOTS_CATALOG = [
+  ...STUDIO_SLOTS_CATALOG, '18:30', '19:00'
+];
+const SLOTS_CATALOG = STUDIO_SLOTS_CATALOG;
 
 const DEFAULT_SAITO_CONFIG = {
   allPromo: true,
@@ -62,7 +68,7 @@ const DEFAULT_SAITO_CONFIG = {
   alias: TRANSFER_ALIAS,
   dayMode: 'all',
   promoDates: [],
-  promoSlots: [...SLOTS_CATALOG]
+  promoSlots: [...STUDIO_SLOTS_CATALOG]
 };
 
 // Multer para subida de comprobantes de transferencia
@@ -194,7 +200,7 @@ function getPromoSlotsForDate(type, dateIso) {
   if (type !== 'studio') return [];
   const cfg = loadSaitoConfig();
   if (!isDateInPromo(cfg, dateIso)) return [];
-  if (cfg.allPromo) return [...SLOTS_CATALOG];
+  if (cfg.allPromo) return [...STUDIO_SLOTS_CATALOG];
   return Array.isArray(cfg.promoSlots) ? cfg.promoSlots : [];
 }
 
@@ -515,6 +521,7 @@ app.post('/api/admin/saito-config', (req, res) => {
   const current = loadSaitoConfig();
   const basePriceArs = Number(req.body.basePriceArs);
   const discountPercent = Number(req.body.discountPercent);
+  const allSlots = [...DIRECTION_SLOTS_CATALOG, '11:00', '14:00', '16:30', '19:00'];
 
   const next = {
     allPromo: typeof req.body.allPromo === 'boolean' ? req.body.allPromo : current.allPromo,
@@ -527,7 +534,7 @@ app.post('/api/admin/saito-config', (req, res) => {
       ? req.body.promoDates.map((d) => sanitizeString(d, 10)).filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d))
       : current.promoDates,
     promoSlots: Array.isArray(req.body.promoSlots)
-      ? req.body.promoSlots.map((s) => sanitizeString(s, 10)).filter((s) => SLOTS_CATALOG.includes(s))
+      ? req.body.promoSlots.map((s) => sanitizeString(s, 10)).filter((s) => allSlots.includes(s))
       : current.promoSlots
   };
 
@@ -562,13 +569,17 @@ app.get('/api/availability', async (req, res) => {
     return res.status(400).json({ error: 'Fecha inválida' });
   }
 
-  const busySet = new Set();
+  const durationHours = type === 'studio' ? 2 : 1;
+  const catalog = type === 'studio' ? STUDIO_SLOTS_CATALOG : DIRECTION_SLOTS_CATALOG;
+  const busyWindows = [];
 
   // 1. Bloquear turnos ya tomados o con comprobante subido localmente
   const bookings = loadJsonArray(BOOKINGS_FILE);
   bookings.forEach((b) => {
     if (b.date === dateIso && ['receipt_uploaded', 'confirmed'].includes(b.status)) {
-      busySet.add(b.slot);
+      const bDur = b.type === 'studio' ? 2 : 1;
+      const { startISO, endISO } = buildEventRange(dateIso, b.slot, bDur);
+      busyWindows.push({ start: startISO, end: endISO });
     }
   });
 
@@ -576,7 +587,6 @@ app.get('/api/availability', async (req, res) => {
   const calendar = getCalendarClient();
   if (calendar) {
     try {
-      const durationHours = type === 'studio' ? 2 : 1;
       const dayStart = new Date(`${dateIso}T00:00:00-03:00`).toISOString();
       const dayEnd = new Date(`${dateIso}T23:59:59-03:00`).toISOString();
 
@@ -589,26 +599,33 @@ app.get('/api/availability', async (req, res) => {
         }
       });
 
-      const busyWindows = fb.data.calendars?.[GOOGLE_CALENDAR_ID]?.busy || [];
-      for (const slot of SLOTS_CATALOG) {
-        const { startISO, endISO } = buildEventRange(dateIso, slot, durationHours);
-        const sMs = Date.parse(startISO);
-        const eMs = Date.parse(endISO);
-        const overlaps = busyWindows.some((w) => {
-          const ws = Date.parse(w.start);
-          const we = Date.parse(w.end);
-          return sMs < we && eMs > ws;
-        });
-        if (overlaps) busySet.add(slot);
-      }
+      const calBusy = fb.data.calendars?.[GOOGLE_CALENDAR_ID]?.busy || [];
+      calBusy.forEach((w) => busyWindows.push(w));
     } catch (err) {
       console.error('Error leyendo freebusy de Google Calendar:', err.message);
     }
   }
 
+  const busySet = new Set();
+  for (const slot of catalog) {
+    const { startISO, endISO } = buildEventRange(dateIso, slot, durationHours);
+    const sMs = Date.parse(startISO);
+    const eMs = Date.parse(endISO);
+    const overlaps = busyWindows.some((w) => {
+      const ws = Date.parse(w.start);
+      const we = Date.parse(w.end);
+      return sMs < we && eMs > ws;
+    });
+    if (overlaps) busySet.add(slot);
+  }
+
+  const available = catalog.filter((slot) => !busySet.has(slot));
   const cfg = loadSaitoConfig();
+
   return res.json({
     date: dateIso,
+    catalog,
+    available,
     busy: Array.from(busySet),
     allPromo: type === 'studio' ? Boolean(cfg.allPromo && isDateInPromo(cfg, dateIso)) : false,
     promoSlots: getPromoSlotsForDate(type, dateIso)
