@@ -25,7 +25,13 @@
       -webkit-tap-highlight-color: transparent;
     }
 
-    html, body {
+    html {
+      margin: 0;
+      padding: 0;
+      background-color: var(--paper);
+    }
+
+    body {
       margin: 0;
       padding: 0;
       background-color: var(--paper);
@@ -37,6 +43,9 @@
       -webkit-font-smoothing: antialiased;
       min-height: 100dvh;
       overflow-x: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
     }
 
     body::before {
@@ -55,6 +64,7 @@
     .wrap {
       position: relative;
       z-index: 1;
+      width: 100%;
       max-width: 820px;
       margin: 0 auto;
       padding: calc(36px + env(safe-area-inset-top)) 20px calc(44px + env(safe-area-inset-bottom));
@@ -325,6 +335,11 @@
       justify-content: center;
     }
 
+    .action-btn:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
     .action-btn.cobalt {
       background: var(--cobalt);
       border-color: var(--cobalt);
@@ -488,6 +503,11 @@
     }
 
     @media (max-width: 680px) {
+      body {
+        align-items: flex-start;
+        justify-content: stretch;
+      }
+
       .panel-grid {
         grid-template-columns: 1fr;
         gap: 20px;
@@ -677,6 +697,13 @@
 
     const DEFAULT_SLOTS = ["11:00", "14:00", "16:30", "19:00"];
 
+    function toLocalIsoDate(d) {
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, "0");
+      const day = String(d.getDate()).padStart(2, "0");
+      return `${y}-${m}-${day}`;
+    }
+
     function formatArs(amount) {
       return `$${Number(amount).toLocaleString("es-AR")}`;
     }
@@ -708,30 +735,6 @@
       return Array.isArray(CONFIG.promoSlots) && CONFIG.promoSlots.includes(time);
     }
 
-    async function loadRemoteConfig() {
-      try {
-        const res = await fetch(`${CONFIG.apiBase}/api/saito-config`);
-        if (!res.ok) return;
-        const cfg = await res.json();
-        if (typeof cfg.basePriceArs === "number") CONFIG.basePriceArs = cfg.basePriceArs;
-        if (typeof cfg.discountPercent === "number") CONFIG.discountPercent = cfg.discountPercent;
-        if (typeof cfg.allPromo === "boolean") CONFIG.allPromo = cfg.allPromo;
-        if (typeof cfg.dayMode === "string") CONFIG.dayMode = cfg.dayMode;
-        if (Array.isArray(cfg.promoDates)) CONFIG.promoDates = cfg.promoDates;
-        if (Array.isArray(cfg.promoSlots)) CONFIG.promoSlots = cfg.promoSlots;
-        if (typeof cfg.promoLabel === "string" && cfg.promoLabel.trim()) CONFIG.promoLabel = cfg.promoLabel.trim();
-        if (typeof cfg.alias === "string" && cfg.alias.trim()) {
-          CONFIG.alias = cfg.alias.trim();
-          document.getElementById("alias-text").textContent = CONFIG.alias;
-        }
-        state.availabilityByDate.studio = {};
-        updateStudioPriceDisplay(false);
-        if (state.selectedDate.studio) {
-          renderSlots("studio", state.selectedDate.studio);
-        }
-      } catch (_) {}
-    }
-
     function updateStudioPriceDisplay(slotIsPromo) {
       const priceLine = document.getElementById("studio-price-line");
       const promoNote = document.getElementById("studio-promo-note");
@@ -747,6 +750,30 @@
         priceLine.innerHTML = `<strong>${formatArs(CONFIG.basePriceArs)}</strong> · <span class="nowrap">2 hs</span> presenciales`;
         promoNote.classList.remove("visible");
       }
+    }
+
+    async function loadRemoteConfig() {
+      try {
+        const res = await fetch(`${CONFIG.apiBase}/api/saito-config`);
+        if (!res.ok) return;
+        const cfg = await res.json();
+        if (typeof cfg.basePriceArs === "number" && cfg.basePriceArs > 0) CONFIG.basePriceArs = cfg.basePriceArs;
+        if (typeof cfg.discountPercent === "number" && cfg.discountPercent >= 0) CONFIG.discountPercent = cfg.discountPercent;
+        if (typeof cfg.allPromo === "boolean") CONFIG.allPromo = cfg.allPromo;
+        if (typeof cfg.dayMode === "string") CONFIG.dayMode = cfg.dayMode;
+        if (Array.isArray(cfg.promoDates)) CONFIG.promoDates = cfg.promoDates;
+        if (Array.isArray(cfg.promoSlots)) CONFIG.promoSlots = cfg.promoSlots;
+        if (typeof cfg.promoLabel === "string" && cfg.promoLabel.trim()) CONFIG.promoLabel = cfg.promoLabel.trim();
+        if (typeof cfg.alias === "string" && cfg.alias.trim()) {
+          CONFIG.alias = cfg.alias.trim();
+          document.getElementById("alias-text").textContent = CONFIG.alias;
+        }
+        state.availabilityByDate.studio = {};
+        updateStudioPriceDisplay(false);
+        if (state.selectedDate.studio) {
+          await renderSlots("studio", state.selectedDate.studio);
+        }
+      } catch (_) {}
     }
 
     function showConfirmedScreen(info) {
@@ -782,12 +809,10 @@
       });
       const now = new Date();
       for (let i = 1; i <= count; i++) {
-        const d = new Date(now);
-        d.setDate(now.getDate() + i);
+        const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + i);
         if (d.getDay() === 0) continue;
-        const iso = d.toISOString().slice(0, 10);
         days.push({
-          iso,
+          iso: toLocalIsoDate(d),
           label: formatter.format(d).replace(".", "").toLowerCase()
         });
       }
@@ -943,27 +968,37 @@
       return `https://wa.me/${CONFIG.whatsappNumber}?text=${encodeURIComponent(lines.join("\n"))}`;
     }
 
-    function savePromoEmail(choice) {
+    function savePromoEmail(choice, { notifyLead = false } = {}) {
       const email = document.getElementById(`${choice}-email`).value.trim();
       const name = document.getElementById(`${choice}-name`).value.trim();
       if (!email || !email.includes("@")) return;
 
-      const key = `${choice}:${email.toLowerCase()}`;
-      if (state.savedEmails.has(key)) return;
-      state.savedEmails.add(key);
+      const body = JSON.stringify({
+        type: choice,
+        name,
+        email,
+        date: state.selectedDate[choice],
+        slot: state.selectedSlot[choice],
+        capturedAt: new Date().toISOString()
+      });
 
-      fetch(`${CONFIG.apiBase}/api/promo-emails`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          type: choice,
-          name,
-          email,
-          date: state.selectedDate[choice],
-          slot: state.selectedSlot[choice],
-          capturedAt: new Date().toISOString()
-        })
-      }).catch(() => {});
+      const key = `${choice}:${email.toLowerCase()}`;
+      if (!state.savedEmails.has(key)) {
+        state.savedEmails.add(key);
+        fetch(`${CONFIG.apiBase}/api/promo-emails`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body
+        }).catch(() => {});
+      }
+
+      if (notifyLead) {
+        fetch(`${CONFIG.apiBase}/api/lead-abandon`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body
+        }).catch(() => {});
+      }
     }
 
     function handleFormSubmit(choice, event) {
@@ -987,7 +1022,7 @@
         return;
       }
 
-      savePromoEmail(choice);
+      savePromoEmail(choice, { notifyLead: choice === "studio" });
       statusEl.textContent = "guardando...";
       const payload = { type: choice, name, email, notes, date, slot, isPromo, amount };
       state.currentPayload = payload;
@@ -1116,7 +1151,7 @@
     ["studio", "direction"].forEach((choice) => {
       initCalendar(choice);
       document.getElementById(`form-${choice}`).addEventListener("submit", (e) => handleFormSubmit(choice, e));
-      document.getElementById(`${choice}-email`).addEventListener("blur", () => savePromoEmail(choice));
+      document.getElementById(`${choice}-email`).addEventListener("blur", () => savePromoEmail(choice, { notifyLead: choice === "studio" }));
     });
 
     loadRemoteConfig();
