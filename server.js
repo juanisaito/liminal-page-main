@@ -41,7 +41,9 @@ const MAX_TICKETS_PER_EMAIL = 2;
 const EVENT_DATE = new Date('2026-11-25T00:00:00.000Z');
 
 // Configuración Google Calendar & Sesiones Saito
-const GOOGLE_CALENDAR_ID = process.env.GOOGLE_CALENDAR_ID || 'juanisaito@gmail.com';
+// Reemplazá TU_ID_DE_LIMINAL_PRODS@group.calendar.google.com por el ID de "Integrar calendario" de Liminal - PRODS
+const LIMINAL_PRODS_CALENDAR_ID = 'saito-booking@liminal-calendar-516116.iam.gserviceaccount.com ';
+const GOOGLE_CALENDAR_ID = process.env.GOOGLE_CALENDAR_ID || LIMINAL_PRODS_CALENDAR_ID;
 const GOOGLE_CLIENT_EMAIL = process.env.GOOGLE_CLIENT_EMAIL || '';
 const GOOGLE_PRIVATE_KEY = (process.env.GOOGLE_PRIVATE_KEY || '').replace(/\\n/g, '\n');
 
@@ -570,7 +572,7 @@ app.get('/api/availability', async (req, res) => {
     }
   });
 
-  // 2. Consultar ocupación real en Google Calendar
+  // 2. Consultar ocupación real en Google Calendar (LIMINAL - PRODS)
   const calendar = getCalendarClient();
   if (calendar) {
     try {
@@ -1087,5 +1089,5 @@ app.listen(PORT, HOST, () => {
   console.log(`📋 Admin panel at http://${HOST}:${PORT}/admin`);
   console.log(`🎛️  Saito admin at http://${HOST}:${PORT}/saito-admin`);
   console.log(`📅 Saito booking at http://${HOST}:${PORT}/saitoneprod`);
-  console.log(`Google Calendar: ${GOOGLE_CLIENT_EMAIL ? '✓ Configured' : '✗ Not configured'}`);
+  console.log(`Google Calendar: ${GOOGLE_CLIENT_EMAIL ? '✓ Configured' : '✗ Not configured'} (${GOOGLE_CALENDAR_ID})`);
 });
